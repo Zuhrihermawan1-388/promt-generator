@@ -12,7 +12,8 @@ const RULES = "Never guess or name the identity of any person. Never produce nud
 module.exports = async (req, res) => {
   const fail = (code, error) => res.status(code).json({ error });
   if (req.method !== "POST") return fail(405, "Metode tidak didukung.");
-  const { GEMINI_API_KEY, APP_PASSWORD } = process.env;
+  const { APP_PASSWORD } = process.env;
+  const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || "").trim().replace(/^["']|["']$/g, "");
   if (!GEMINI_API_KEY || !APP_PASSWORD) return fail(500, "Server belum diisi GEMINI_API_KEY dan APP_PASSWORD.");
   const b = req.body || {};
   if (b.password !== APP_PASSWORD) return fail(401, "Password salah.");
@@ -41,8 +42,9 @@ module.exports = async (req, res) => {
       headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY, "Api-Revision": "2026-05-20" },
       body: JSON.stringify({ model, input, store: false, ...extra })
     });
-    const d = await r.json();
-    if (!r.ok) throw Object.assign(new Error("Gemini: " + (d.error?.message || r.status)), { status: r.status });
+    const raw = await r.text();
+    let d; try { d = JSON.parse(raw); } catch { d = {}; }
+    if (!r.ok) throw Object.assign(new Error("Gemini " + r.status + " (" + model + "): " + (d.error?.message || d[0]?.error?.message || raw.slice(0, 300))), { status: r.status });
     return (d.steps || []).filter(s => s.type === "model_output").flatMap(s => s.content || []);
   }
   const words = out => out.filter(c => c.type === "text").map(c => c.text).join("").trim();
