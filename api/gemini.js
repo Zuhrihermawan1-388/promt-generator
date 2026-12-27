@@ -1,5 +1,5 @@
 // Server: API key hanya ada di sini (Environment Variables), tidak pernah dikirim ke browser.
-const TEXT_MODEL = process.env.TEXT_MODEL || "gemini-3.6-flash";
+const TEXT_MODEL = process.env.TEXT_MODEL || "gemini-3.8-flash";
 const IMAGE_MODEL = process.env.IMAGE_MODEL || "gemini-nano-banana-2.1";
 const APPS = ["ChatGPT", "Gemini (Nano Banana)", "Midjourney", "Stable Diffusion / Flux", "Umum"];
 const MODES = {
@@ -23,13 +23,13 @@ module.exports = async (req, res) => {
 
   // kalau model sedang penuh, coba lagi lalu pindah ke model cadangan
   async function ask(model, input, extra) {
-    const list = model === IMAGE_MODEL ? [model, model, "gemini-3.1-flash-image"] : [model, model, "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+    const list = model === IMAGE_MODEL ? [model, model, "gemini-3.1-flash-image"] : [model, "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"];
     let last;
     for (let i = 0; i < list.length; i++) {
       try { return await once(list[i], input, extra); }
       catch (e) {
         last = e;
-        if (![429, 500, 503, 529].includes(e.status) && !/high demand|overloaded/i.test(e.message)) throw e;
+        if (![404, 429, 500, 503, 529].includes(e.status) && !/high demand|overloaded/i.test(e.message)) throw e;
         if (i < list.length - 1) await new Promise(r => setTimeout(r, 1500));
       }
     }
