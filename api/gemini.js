@@ -1,4 +1,3 @@
-
 // Server: API key hanya ada di sini (Environment Variables), tidak pernah dikirim ke browser.
 const TEXT_MODEL = process.env.TEXT_MODEL || "gemini-3.6-flash";
 const IMAGE_MODEL = process.env.IMAGE_MODEL || "gemini-nano-banana-2.1";
@@ -22,7 +21,21 @@ module.exports = async (req, res) => {
   const ref = b.reference ? pic(b.reference) : null;
   const cut = (v, n) => String(v || "").slice(0, n);
 
+  // kalau model sedang penuh, coba lagi lalu pindah ke model cadangan
   async function ask(model, input, extra) {
+    const list = model === IMAGE_MODEL ? [model, model, "gemini-3.1-flash-image"] : [model, model, "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+    let last;
+    for (let i = 0; i < list.length; i++) {
+      try { return await once(list[i], input, extra); }
+      catch (e) {
+        last = e;
+        if (![429, 500, 503, 529].includes(e.status) && !/high demand|overloaded/i.test(e.message)) throw e;
+        if (i < list.length - 1) await new Promise(r => setTimeout(r, 1500));
+      }
+    }
+    throw Object.assign(new Error("Server Gemini lagi penuh atau kuotamu habis. Coba lagi beberapa menit lagi."), { status: last.status || 503 });
+  }
+  async function once(model, input, extra) {
     const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY, "Api-Revision": "2026-05-20" },
