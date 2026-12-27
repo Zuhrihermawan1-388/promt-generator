@@ -1,0 +1,15 @@
+# Foto Jadi Prompt (versi hosting, Vercel + Gemini API)
+
+1. Buat API key di https://aistudio.google.com. Untuk generate gambar, biasanya billing harus aktif. Cek harga resmi Google.
+2. Upload folder ini (hasil ekstrak) ke repository GitHub. Folder `api` dan `public` harus ada di bagian paling atas.
+3. Di https://vercel.com pilih Add New > Project, lalu import repository itu.
+4. Isi Environment Variables:
+   - GEMINI_API_KEY : API key kamu
+   - APP_PASSWORD   : password bebas (panjang), supaya orang lain tidak menghabiskan kuotamu
+   - (opsional) TEXT_MODEL, IMAGE_MODEL : kalau mau ganti model
+5. Deploy. Kalau variabel diubah, deploy ulang.
+
+## Tombol Download App
+Unggah aplikasi ke MediaFire/APKPure, lalu di public/index.html isi: const APP_URL="link kamu";
+
+Jangan pernah menaruh API key di index.html atau di GitHub.
